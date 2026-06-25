@@ -1,0 +1,98 @@
+# =====================================================================
+# dis-appear 应用配置
+# 支持 ${ENV_VAR} 环境变量插值
+# =====================================================================
+
+app:
+  name: dis-appear
+  version: 0.1.0
+
+# -------------------------------------------------------------------
+# 浏览器配置
+# -------------------------------------------------------------------
+browser:
+  headless: false
+  channel: msedge
+  slow_mo: 100
+  viewport:
+    width: 1280
+    height: 720
+  timeout: 30000
+  locale: zh-CN
+  user_data_dir: null          # 浏览器用户数据目录（登录态持久化用）
+
+# -------------------------------------------------------------------
+# 日志配置
+# -------------------------------------------------------------------
+logging:
+  level: INFO
+  console: true
+  console_format: "%(asctime)s [%(levelname)-7s] %(name)s: %(message)s"
+  file: true
+  file_path: logs
+  file_format: "%(asctime)s [%(levelname)-7s] %(name)s: %(message)s"
+  rotation: midnight           # midnight | size | none
+  max_bytes: 10485760          # 10MB (size rotation)
+  backup_count: 30
+  json_format: false
+  loggers:                     # 模块级别覆盖
+    playwright_healer: INFO
+    playwright: WARNING
+
+# -------------------------------------------------------------------
+# playwright-healer 自愈引擎配置
+# -------------------------------------------------------------------
+healer:
+  # 配置策略 (按优先级):
+  #   1. enable_ai_repair=true → 从下方 llm.* 配置构建 AI provider，接管自愈
+  #   2. use_auto_config=true   → 读取 GROQ_API_KEY 等环境变量自动配置
+  #   3. 兜底 → 启发式 + DOM 模糊匹配（无 AI）
+  use_auto_config: true
+  enable_ai_repair: false          # true = 使用下方 llm.* 配置启用 AI 修复
+
+# -------------------------------------------------------------------
+# LLM / AI 配置 — 供 AIPlanner + playwright-healer AI 修复共用
+# -------------------------------------------------------------------
+llm:
+  provider: groq                   # groq | openai | deepseek | gemini | anthropic | local
+  api_key: ${LLM_API_KEY}
+  base_url: ""                     # 留空使用 provider 默认地址
+  model: deepseek-r1-distill-llama-70b
+  temperature: 0.1
+  max_retries: 3
+  timeout_seconds: 30
+
+# -------------------------------------------------------------------
+# 脚本配置
+# -------------------------------------------------------------------
+script:
+  default: example_game            # 默认执行的脚本名
+  max_retries: 0                   # 脚本失败重试次数
+  screenshot_on_error: true        # 失败时自动截图
+
+# -------------------------------------------------------------------
+# 编排系统配置（AI 生成的执行图）
+# -------------------------------------------------------------------
+orchestration:
+  enabled: true                    # 是否启用编排系统
+  planner:
+    provider: llm                  # llm | rule (规则引擎，未来)
+    default_task: ""               # 默认任务描述
+    cache_enabled: true            # 启用计划缓存
+    fix_threshold: 0.7             # 固化阈值 (超过此值跳过 LLM)
+    max_retries: 2                 # 单节点最大重试次数
+    screenshot_on_error: true      # 失败时自动截图
+  executor:
+    max_retries: 2                 # 单节点最大重试次数
+    screenshot_on_error: true
+
+# -------------------------------------------------------------------
+# 目录配置（均为相对路径，基于项目根目录）
+# -------------------------------------------------------------------
+directories:
+  scripts: scripts
+  knowledge_base: knowledge_base
+  screenshots: screenshots
+  logs: logs
+  utils: utils
+  config: config

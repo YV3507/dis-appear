@@ -1,0 +1,26 @@
+[project]
+name = "dis-appear"
+version = "0.1.0"
+description = "网页重复性劳动自动化系统 - 基于 Playwright + AI 自愈定位器的脚本驱动闭环"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "playwright>=1.50",
+    "playwright-healer>=0.1.0",
+    "pyyaml>=6.0.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-mock>=3.15.1",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["test"]
+python_files = ["test_*.py"]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
