@@ -29,8 +29,12 @@ from core.service_locator import Shutdownable
 
 from scripts.orchestration.graph import OrchGraph
 from scripts.orchestration.nodes import (
-    ClickNode, FillNode, WaitNode, NavigateNode,
+    ClickNode, FillNode, SelectNode, CheckNode, UncheckNode,
+    UploadFileNode, FocusNode, HoverNode, PressKeyNode,
+    ScrollIntoViewNode, WaitNode, NavigateNode,
     ScreenshotNode, SleepNode, WaitForLoadNode,
+    GetTextNode, GetAttributeNode, EvaluateNode,
+    SwitchFrameNode, SwitchToDefaultFrameNode,
     LoopNode, ConditionNode,
 )
 
@@ -53,20 +57,33 @@ DEFAULT_MODEL = "deepseek-r1-distill-llama-70b"
 PLANNER_SYSTEM_PROMPT = """你是一个网页自动化编排专家。根据用户的任务描述，生成一个可执行的步骤图。
 
 可用节点类型（输出 JSON 数组）:
-1. navigate    — 导航到 URL          参数: url
-2. click       — 点击元素             参数: selector, label, description
-3. fill        — 填写输入框           参数: selector, value, label, description
-4. wait        — 等待元素出现          参数: selector, timeout(ms)
-5. wait_for_load — 等待页面加载        参数: state (默认 networkidle)
-6. screenshot  — 截图                 参数: name
-7. sleep       — 等待秒数             参数: seconds
-8. loop        — 循环（控制节点）       参数: max_times, children(node_id列表), break_selector
-9. condition   — 条件分支（控制节点）   参数: selector, then_branch(node_id列表), else_branch(node_id列表)
+1. navigate       — 导航到 URL                    参数: url
+2. click          — 点击元素                       参数: selector, label, description
+3. fill           — 填写输入框                     参数: selector, value, label, description
+4. select         — 选择下拉框选项                 参数: selector, value
+5. check          — 勾选复选框                     参数: selector
+6. uncheck        — 取消勾选复选框                 参数: selector
+7. upload_file    — 上传文件                       参数: selector, file_path
+8. focus          — 聚焦到元素                     参数: selector
+9. hover          — 悬停在元素上                   参数: selector
+10. press_key     — 在元素上按键（Enter/Tab等）     参数: selector, key
+11. scroll_into_view — 滚动到元素可见              参数: selector
+12. wait          — 等待元素出现                    参数: selector, timeout(ms)
+13. wait_for_load — 等待页面加载                    参数: state (默认 networkidle)
+14. screenshot    — 截图                           参数: name
+15. sleep         — 等待秒数                       参数: seconds
+16. get_text      — 获取元素文本                   参数: selector
+17. get_attribute — 获取元素属性                   参数: selector, attribute
+18. evaluate      — 执行 JS                       参数: expression
+19. switch_frame  — 切换到 iframe                 参数: selector
+20. switch_to_default_frame — 切回主页面           参数: 无
+21. loop          — 循环（控制节点）                参数: max_times, children(节点ID列表), break_selector
+22. condition     — 条件分支（控制节点）            参数: selector, then_branch(节点ID列表), else_branch(节点ID列表)
 
 输出格式（JSON）:
 {
   "steps": [
-    { "id": "s1", "type": "navigate", "url": "https://...", "label": "打开游戏" },
+    { "id": "s1", "type": "navigate", "url": "https://...", "label": "打开页面" },
     { "id": "s2", "type": "click", "selector": "#login-btn", "label": "点击登录" }
   ],
   "edges": [
@@ -82,6 +99,7 @@ PLANNER_SYSTEM_PROMPT = """你是一个网页自动化编排专家。根据用�
 4. 重要操作添加 label 和 description 便于调试
 5. 对于登录等敏感操作，使用 fill 节点
 6. 循环操作用 loop 节点，内部子节点用 children 字段
+7. 数据提取用 get_text / get_attribute / evaluate，结果存在执行记录中
 """
 
 
@@ -578,6 +596,25 @@ class AIPlanner:
                 "selector": step.get("selector", ""),
                 "value": step.get("value", ""),
             }),
+            "select": (SelectNode, {
+                "selector": step.get("selector", ""),
+                "value": step.get("value", ""),
+            }),
+            "check": (CheckNode, {"selector": step.get("selector", "")}),
+            "uncheck": (UncheckNode, {"selector": step.get("selector", "")}),
+            "upload_file": (UploadFileNode, {
+                "selector": step.get("selector", ""),
+                "file_path": step.get("file_path", ""),
+            }),
+            "focus": (FocusNode, {"selector": step.get("selector", "")}),
+            "hover": (HoverNode, {"selector": step.get("selector", "")}),
+            "press_key": (PressKeyNode, {
+                "selector": step.get("selector", ""),
+                "key": step.get("key", ""),
+            }),
+            "scroll_into_view": (ScrollIntoViewNode, {
+                "selector": step.get("selector", ""),
+            }),
             "wait": (WaitNode, {
                 "selector": step.get("selector", ""),
                 "timeout": step.get("timeout", 30000),
@@ -587,6 +624,18 @@ class AIPlanner:
             }),
             "screenshot": (ScreenshotNode, {"name": step.get("name", "")}),
             "sleep": (SleepNode, {"seconds": step.get("seconds", 1.0)}),
+            "get_text": (GetTextNode, {"selector": step.get("selector", "")}),
+            "get_attribute": (GetAttributeNode, {
+                "selector": step.get("selector", ""),
+                "attribute": step.get("attribute", ""),
+            }),
+            "evaluate": (EvaluateNode, {
+                "expression": step.get("expression", ""),
+            }),
+            "switch_frame": (SwitchFrameNode, {
+                "selector": step.get("selector", ""),
+            }),
+            "switch_to_default_frame": (SwitchToDefaultFrameNode, {}),
             "loop": (LoopNode, {
                 "max_times": step.get("max_times", 10),
                 "break_selector": step.get("break_selector", ""),

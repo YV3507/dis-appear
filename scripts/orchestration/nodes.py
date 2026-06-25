@@ -9,10 +9,23 @@
     ├── NavigateNode    — 导航到 URL
     ├── ClickNode       — 点击元素
     ├── FillNode        — 填写输入框
+    ├── SelectNode      — 选择下拉框选项
+    ├── CheckNode       — 勾选复选框
+    ├── UncheckNode     — 取消勾选复选框
+    ├── UploadFileNode  — 上传文件
+    ├── FocusNode       — 聚焦元素
+    ├── HoverNode       — 悬停元素
+    ├── PressKeyNode    — 按键操作
+    ├── ScrollIntoViewNode — 滚动到元素可见
     ├── WaitNode        — 等待元素可见
     ├── WaitForLoadNode — 等待页面加载
     ├── ScreenshotNode  — 截图
     ├── SleepNode       — 等待指定秒数
+    ├── GetTextNode     — 获取元素文本
+    ├── GetAttributeNode — 获取元素属性
+    ├── EvaluateNode    — 执行 JS
+    ├── SwitchFrameNode — 切换到 iframe
+    ├── SwitchToDefaultFrameNode — 切回主页面
     ├── LoopNode        — 循环（控制节点）
     ├── ConditionNode   — 条件分支（控制节点）
     └── ScriptRefNode   — 引用已有 BaseScript
@@ -152,6 +165,154 @@ class SleepNode(OrchNode):
     @property
     def node_type(self) -> str:
         return "sleep"
+
+
+# ======================================================================
+# 表单操作节点
+# ======================================================================
+
+@dataclass
+class SelectNode(OrchNode):
+    """选择下拉框选项"""
+    selector: str = ""
+    value: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "select"
+
+
+@dataclass
+class CheckNode(OrchNode):
+    """勾选复选框或单选框"""
+    selector: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "check"
+
+
+@dataclass
+class UncheckNode(OrchNode):
+    """取消勾选复选框"""
+    selector: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "uncheck"
+
+
+@dataclass
+class UploadFileNode(OrchNode):
+    """上传文件"""
+    selector: str = ""
+    file_path: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "upload_file"
+
+
+@dataclass
+class FocusNode(OrchNode):
+    """聚焦到元素"""
+    selector: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "focus"
+
+
+# ======================================================================
+# 鼠标/键盘操作节点
+# ======================================================================
+
+@dataclass
+class HoverNode(OrchNode):
+    """悬停在元素上"""
+    selector: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "hover"
+
+
+@dataclass
+class PressKeyNode(OrchNode):
+    """在元素上按键（如 Enter, Tab, Escape）"""
+    selector: str = ""
+    key: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "press_key"
+
+
+@dataclass
+class ScrollIntoViewNode(OrchNode):
+    """滚动到元素可见位置"""
+    selector: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "scroll_into_view"
+
+
+# ======================================================================
+# 数据提取节点
+# ======================================================================
+
+@dataclass
+class GetTextNode(OrchNode):
+    """获取元素文本内容"""
+    selector: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "get_text"
+
+
+@dataclass
+class GetAttributeNode(OrchNode):
+    """获取元素属性值"""
+    selector: str = ""
+    attribute: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "get_attribute"
+
+
+@dataclass
+class EvaluateNode(OrchNode):
+    """执行 JS 并返回结果"""
+    expression: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "evaluate"
+
+
+# ======================================================================
+# 页面/iframe 切换节点
+# ======================================================================
+
+@dataclass
+class SwitchFrameNode(OrchNode):
+    """切换到指定 iframe"""
+    selector: str = ""
+
+    @property
+    def node_type(self) -> str:
+        return "switch_frame"
+
+
+@dataclass
+class SwitchToDefaultFrameNode(OrchNode):
+    """切回主页面（退出 iframe）"""
+    @property
+    def node_type(self) -> str:
+        return "switch_to_default_frame"
 
 
 # ======================================================================

@@ -32,11 +32,24 @@ from scripts.orchestration.nodes import (
     OrchNode,
     ClickNode,
     FillNode,
+    SelectNode,
+    CheckNode,
+    UncheckNode,
+    UploadFileNode,
+    FocusNode,
     WaitNode,
+    WaitForLoadNode,
     NavigateNode,
+    HoverNode,
+    PressKeyNode,
+    ScrollIntoViewNode,
     ScreenshotNode,
     SleepNode,
-    WaitForLoadNode,
+    GetTextNode,
+    GetAttributeNode,
+    EvaluateNode,
+    SwitchFrameNode,
+    SwitchToDefaultFrameNode,
     LoopNode,
     ConditionNode,
     ScriptRefNode,
@@ -135,6 +148,7 @@ class GraphExecutor:
         self.heal_kb = heal_kb
         self.current_url = current_url
         self.logger = LogCenter().get_logger("orchestration.executor")
+        self._current_frame = None  # iframe 切换支持
 
     # ------------------------------------------------------------------
     # 主执行入口
@@ -282,10 +296,23 @@ class GraphExecutor:
             "navigate": self._exec_navigate,
             "click": self._exec_click,
             "fill": self._exec_fill,
+            "select": self._exec_select,
+            "check": self._exec_check,
+            "uncheck": self._exec_uncheck,
+            "upload_file": self._exec_upload_file,
+            "focus": self._exec_focus,
             "wait": self._exec_wait,
             "wait_for_load": self._exec_wait_for_load,
+            "hover": self._exec_hover,
+            "press_key": self._exec_press_key,
+            "scroll_into_view": self._exec_scroll_into_view,
             "screenshot": self._exec_screenshot,
             "sleep": self._exec_sleep,
+            "get_text": self._exec_get_text,
+            "get_attribute": self._exec_get_attribute,
+            "evaluate": self._exec_evaluate,
+            "switch_frame": self._exec_switch_frame,
+            "switch_to_default_frame": self._exec_switch_to_default_frame,
             "loop": self._exec_loop,
             "condition": self._exec_condition,
             "script_ref": self._exec_script_ref,
@@ -330,6 +357,83 @@ class GraphExecutor:
     async def _exec_sleep(self, node: OrchNode, graph: OrchGraph, records: dict):
         n = node  # type: SleepNode
         await asyncio.sleep(n.seconds)
+
+    # ------------------------------------------------------------------
+    # 表单操作
+    # ------------------------------------------------------------------
+
+    async def _exec_select(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: SelectNode
+        await self.page.select_option(n.selector, value=n.value)
+
+    async def _exec_check(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: CheckNode
+        await self.page.check(n.selector)
+
+    async def _exec_uncheck(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: UncheckNode
+        await self.page.uncheck(n.selector)
+
+    async def _exec_upload_file(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: UploadFileNode
+        await self.page.set_input_files(n.selector, n.file_path)
+
+    async def _exec_focus(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: FocusNode
+        await self.page.focus(n.selector)
+
+    # ------------------------------------------------------------------
+    # 鼠标/键盘操作
+    # ------------------------------------------------------------------
+
+    async def _exec_hover(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: HoverNode
+        await self.hp.hover(n.selector, n.label or n.description or n.selector)
+
+    async def _exec_press_key(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: PressKeyNode
+        await self.page.press(n.selector, n.key)
+
+    async def _exec_scroll_into_view(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: ScrollIntoViewNode
+        element = self.page.locator(n.selector)
+        await element.scroll_into_view_if_needed()
+
+    # ------------------------------------------------------------------
+    # 数据提取
+    # ------------------------------------------------------------------
+
+    async def _exec_get_text(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: GetTextNode
+        text = await self.page.text_content(n.selector)
+        records[node.node_id].metadata["result"] = (text or "").strip()
+
+    async def _exec_get_attribute(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: GetAttributeNode
+        val = await self.page.get_attribute(n.selector, n.attribute)
+        records[node.node_id].metadata["result"] = val
+
+    async def _exec_evaluate(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: EvaluateNode
+        result = await self.page.evaluate(n.expression)
+        records[node.node_id].metadata["result"] = result
+
+    # ------------------------------------------------------------------
+    # 页面/iframe 切换
+    # ------------------------------------------------------------------
+
+    async def _exec_switch_frame(self, node: OrchNode, graph: OrchGraph, records: dict):
+        n = node  # type: SwitchFrameNode
+        self._current_frame = self.page.frame_locator(n.selector)
+        self.logger.info(f"[{n.node_id}] 已切换到 iframe: {n.selector}")
+
+    async def _exec_switch_to_default_frame(self, node: OrchNode, graph: OrchGraph, records: dict):
+        self._current_frame = None
+        self.logger.info(f"[{node.node_id}] 已切回主页面")
+
+    # ------------------------------------------------------------------
+    # 控制节点
+    # ------------------------------------------------------------------
 
     async def _exec_loop(self, node: OrchNode, graph: OrchGraph, records: dict):
         n = node  # type: LoopNode

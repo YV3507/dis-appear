@@ -77,11 +77,11 @@ flowchart TD
 
 | 模块 | 文件 | 角色 |
 |------|------|------|
-| **BaseScript** | [scripts/base_script.py](../scripts/base_script.py) | 脚本基类：统一生命周期 `setup → execute → teardown`，内置日志/截图/快捷操作 |
+| **BaseScript** | [scripts/base_script.py](../scripts/base_script.py) | 脚本基类：统一生命周期 `setup → execute → teardown`，内置日志/截图/20+ 原子操作快捷方法 |
 | **ScriptEngine** | [scripts/script_engine.py](../scripts/script_engine.py) | 脚本引擎：自动发现、注册、按名执行，批量执行与错误收集 |
 | **example_game** | [scripts/example_game.py](../scripts/example_game.py) | 示例脚本：以游戏场景演示登录 → 任务 → 操作 → 领奖的典型流程 |
 | **orchestration/** | — | **编排系统**：树/图驱动的 AI 生成执行步骤 |
-| **├── nodes.py** | [scripts/orchestration/nodes.py](../scripts/orchestration/nodes.py) | 基本操作单元：Click, Fill, Wait, Navigate 等原子节点 |
+| **├── nodes.py** | [scripts/orchestration/nodes.py](../scripts/orchestration/nodes.py) | 22 种原子节点：Click, Fill, Select, Hover, PressKey, GetText, Loop, Condition 等 |
 | **├── graph.py** | [scripts/orchestration/graph.py](../scripts/orchestration/graph.py) | DAG 图结构：节点管理、拓扑排序、序列化 |
 | **├── executor.py** | [scripts/orchestration/executor.py](../scripts/orchestration/executor.py) | 图执行器：按 DAG 顺序执行节点，支持重试和断点恢复 |
 | **└── ai_planner.py** | [scripts/orchestration/ai_planner.py](../scripts/orchestration/ai_planner.py) | AI 规划器：LLM 生成计划 → PlanCache 缓存 → 逐步固化 |
