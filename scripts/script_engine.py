@@ -167,20 +167,24 @@ class ScriptEngine:
     # 执行
     # ------------------------------------------------------------------
 
-    def create(self, name: str) -> BaseScript:
+    def create(self, name: str, **kwargs) -> BaseScript:
         """
         创建脚本实例。
-        通过 resolve() 获取类后实例化。
+        通过 resolve() 获取类后实例化，kwargs 透传给构造函数。
+
+        Args:
+            name: 脚本名称或点号路径
+            **kwargs: 脚本构造函数参数（ScriptRefNode.script_kwargs 等场景）
         """
         cls = self.resolve(name)
-        return cls()
+        return cls(**kwargs)
 
-    async def run(self, name: str) -> Any:
+    async def run(self, name: str, **kwargs) -> Any:
         """
         执行单个脚本。
-        自动完成 create → run 流程。
+        自动完成 create → run 流程，kwargs 透传给脚本构造函数。
         """
-        script = self.create(name)
+        script = self.create(name, **kwargs)
         return await script.run()
 
     async def run_all(self, *names: str) -> dict[str, Any]:

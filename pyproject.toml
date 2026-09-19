@@ -1,6 +1,6 @@
 [project]
 name = "dis-appear"
-version = "0.1.0"
+version = "0.2.1"
 description = "网页重复性劳动自动化系统 - 基于 Playwright + AI 自愈定位器的脚本驱动闭环"
 readme = "README.md"
 requires-python = ">=3.11"

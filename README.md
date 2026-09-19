@@ -6,7 +6,7 @@
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)]()
 [![Playwright](https://img.shields.io/badge/Playwright-%2338B2AC)](https://playwright.dev/python/)
-[![License](https://img.shields.io/badge/license-MIT-green)]()
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ---
 
@@ -52,3 +52,7 @@ uv run python main.py
 | 自愈引擎 | playwright-healer |
 | AI 修复 | Groq / OpenAI / DeepSeek |
 | 测试 | pytest + pytest-asyncio + pytest-mock |
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源。

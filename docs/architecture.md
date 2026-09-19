@@ -31,7 +31,7 @@ flowchart TD
 
 #### 配置优先级（后加载覆盖先加载）
 
-详见 [ConfigCenter.load_defaults()](../core/config_center.py#L94-L102) → [load_file()](../core/config_center.py#L104-L124) → [load_env()](../core/config_center.py#L126-L151)
+详见 [ConfigCenter.load_defaults()](../core/config_center.py#L84-L92) → [load_file()](../core/config_center.py#L94-L117) → [load_env()](../core/config_center.py#L136-L156)
 
 ```
 默认值 (defaults) < YAML/JSON 文件 < 环境变量 (DA_*)
@@ -41,7 +41,7 @@ flowchart TD
 
 #### 服务生命周期
 
-详见 [ServiceLocator 生命周期方法](../core/service_locator.py#L229-L271)
+详见 [ServiceLocator 生命周期方法](../core/service_locator.py#L263-L299)
 
 ```
 注册 → ServiceLocator.register()
@@ -63,7 +63,7 @@ flowchart TD
 |------|------|------|
 | **BrowserService** | [services/browser_service.py](../services/browser_service.py) | Playwright 浏览器实例生命周期管理、HealingPage 包装、Cookie 持久化、AI 修复配置集成 |
 
-`_setup_healer()` ([源码](../services/browser_service.py#L90-L138)) 按优先级尝试三种配置路径：
+`_setup_healer()` ([源码](../services/browser_service.py#L106-L143)) 按优先级尝试三种配置路径：
 
 1. `enable_ai_repair=true` → 从 `llm.*` 配置段构建 `AIProviderConfig`，通过 `HealerConfig` 启用 AI 修复
 2. `use_auto_config=true` → 调用 playwright-healer 的 `auto_config()`（环境变量 `GROQ_API_KEY` 等）
@@ -81,14 +81,14 @@ flowchart TD
 | **ScriptEngine** | [scripts/script_engine.py](../scripts/script_engine.py) | 脚本引擎：自动发现、注册、按名执行，批量执行与错误收集 |
 | **example_game** | [scripts/example_game.py](../scripts/example_game.py) | 示例脚本：以游戏场景演示登录 → 任务 → 操作 → 领奖的典型流程 |
 | **orchestration/** | — | **编排系统**：树/图驱动的 AI 生成执行步骤 |
-| **├── nodes.py** | [scripts/orchestration/nodes.py](../scripts/orchestration/nodes.py) | 22 种原子节点：Click, Fill, Select, Hover, PressKey, GetText, Loop, Condition 等 |
+| **├── nodes.py** | [scripts/orchestration/nodes.py](../scripts/orchestration/nodes.py) | 23 种原子节点：Click, Fill, Select, Hover, PressKey, GetText, Loop, Condition 等 |
 | **├── graph.py** | [scripts/orchestration/graph.py](../scripts/orchestration/graph.py) | DAG 图结构：节点管理、拓扑排序、序列化 |
 | **├── executor.py** | [scripts/orchestration/executor.py](../scripts/orchestration/executor.py) | 图执行器：按 DAG 顺序执行节点，支持重试和断点恢复 |
 | **└── ai_planner.py** | [scripts/orchestration/ai_planner.py](../scripts/orchestration/ai_planner.py) | AI 规划器：LLM 生成计划 → PlanCache 缓存 → 逐步固化 |
 | **HealKnowledgeBase** | [scripts/heal_knowledge_base.py](../scripts/heal_knowledge_base.py) | 修复知识库：持久化修复记录，供预热 healer 缓存使用 |
 | **ModeController** | [scripts/mode_controller.py](../scripts/mode_controller.py) | 模式控制器：SCRIPT/AI/MANUAL 三级状态机，连续失败自动升维 |
 
-`playwright-healer` 包裹了 Playwright 的原生 `page` 对象，当调用 `hp.click("#button")` 时自动处理元素定位失败（详见 [BrowserService._setup_healer](../services/browser_service.py#L90-L138)）。
+`playwright-healer` 包裹了 Playwright 的原生 `page` 对象，当调用 `hp.click("#button")` 时自动处理元素定位失败（详见 [BrowserService._setup_healer](../services/browser_service.py#L106-L143)）。
 
 ### 编排系统流程
 
@@ -96,19 +96,19 @@ flowchart TD
 任务描述（如"登录系统并完成日报填写"）
     │
     ├── PlanCache 命中 → 直接使用缓存的编排图
-    │                      （详见 [AIPlanner.plan()](../scripts/orchestration/ai_planner.py#L319-L344)）
+    │                      （详见 [AIPlanner.plan()](../scripts/orchestration/ai_planner.py#L417-L454)）
     │
     └── 未命中 → AIPlanner
          │
          ├── LLM 生成步骤 JSON（节点 + 边）
-         │    （详见 [AIPlanner._generate_plan()](../scripts/orchestration/ai_planner.py#L406-L426)）
+         │    （详见 [AIPlanner._generate_plan()](../scripts/orchestration/ai_planner.py#L503-L523)）
          ├── 解析为 OrchGraph（DAG）
-         │    （详见 [AIPlanner._parse_llm_response()](../scripts/orchestration/ai_planner.py#L428-L492)）
+         │    （详见 [AIPlanner._parse_llm_response()](../scripts/orchestration/ai_planner.py#L525-L584)）
          ├── GraphExecutor 执行
-         │    （详见 [GraphExecutor.execute()](../scripts/orchestration/executor.py#L128-L209)）
+         │    （详见 [GraphExecutor.execute()](../scripts/orchestration/executor.py#L157-L282)）
          ├── 成功 → PlanCache 缓存 + 置信度 +1
          └── 失败 → 重规划（记录失败原因）
-                  （详见 [AIPlanner.replan()](../scripts/orchestration/ai_planner.py#L349-L402)）
+                  （详见 [AIPlanner.replan()](../scripts/orchestration/ai_planner.py#L456-L493)）
          
 置信度 ≥ 0.7 → 跳过 LLM，自动使用缓存
 置信度 = 1.0 → 标记为"已固化"
@@ -130,8 +130,8 @@ MANUAL ──(人工确认)──→ SCRIPT
 
 - 每条修复记录独立 JSON 文件，存储在 `knowledge_base/heals/` 目录
 - 按 (URL, 原始选择器) 作为唯一键
-- [GraphExecutor](../scripts/orchestration/executor.py#L140-L165) 执行成功/失败时自动记录到知识库
-- [AIPlanner.replan()](../scripts/orchestration/ai_planner.py#L376-L378) 重规划时查询知识库已知修复作为上下文
+- [GraphExecutor](../scripts/orchestration/executor.py#L236-L264) 执行成功/失败时自动记录到知识库
+- [AIPlanner.replan()](../scripts/orchestration/ai_planner.py#L479-L487) 重规划时查询知识库已知修复作为上下文
 
 ---
 
@@ -142,15 +142,15 @@ MANUAL ──(人工确认)──→ SCRIPT
 | 理念 | 做法 | 参考 |
 |------|------|------|
 | **纯函数提取** | 核心计算逻辑提取为纯函数，直接测试无 mock | [utils/helpers.py](../utils/helpers.py) — `build_screenshot_filename`, `parse_screenshot_filename` 等 |
-| **依赖注入** | BaseScript 构造函数接受 `_browser_svc` 参数，测试注入 mock | [BaseScript 构造](../scripts/base_script.py#L65-L72) |
-| **单例重置** | autouse fixture 自动重置 ConfigCenter/LogCenter/ServiceLocator | [conftest.reset_singletons](../test/conftest.py#L21-L50) |
-| **Mock 浏览器** | 提供 mock_browser_service fixture | [conftest.mock_browser_service](../test/conftest.py#L54-L82) |
+| **依赖注入** | BaseScript 构造函数接受 `_browser_svc` 参数，测试注入 mock | [BaseScript 构造](../scripts/base_script.py#L82-L93) |
+| **单例重置** | autouse fixture 自动重置 ConfigCenter/LogCenter/ServiceLocator | [conftest.reset_singletons](../test/conftest.py#L28-L49) |
+| **Mock 浏览器** | 提供 mock_browser_service fixture | [conftest.mock_browser_service](../test/conftest.py#L56-L88) |
 
 ---
 
 ## 自愈定位器 — 核心机制
 
-`playwright-healer` 的多级修复管道是系统的关键特性。配置策略详见 [BrowserService._setup_healer](../services/browser_service.py#L90-L138) 三路径降级。
+`playwright-healer` 的多级修复管道是系统的关键特性。配置策略详见 [BrowserService._setup_healer](../services/browser_service.py#L106-L143) 三路径降级。
 
 | 级别 | 方式 | 成本 | 成功率 | 启用方式 |
 |------|------|------|--------|----------|
@@ -158,10 +158,10 @@ MANUAL ──(人工确认)──→ SCRIPT
 | 2. 缓存 | 使用已验证的历史定位器 | 免费 | +10% | 始终启用 |
 | 3. 启发式修复 | ID 后缀变化、CSS 类名相似度 | 免费 | ~70% 累计 | 始终启用 |
 | 4. DOM 模糊匹配 | DOM 结构算法分析 | 免费 | ~85% 累计 | 始终启用 |
-| 5. AI DOM 分析 | 将 DOM 结构发给 LLM 生成新定位器 | API 调用 | ~95% 累计 | [`healer.enable_ai_repair=true`](../config/config.yaml#L51-L56) + 配置 `llm.*` |
+| 5. AI DOM 分析 | 将 DOM 结构发给 LLM 生成新定位器 | API 调用 | ~95% 累计 | [`healer.enable_ai_repair=true`](../config/config.yaml#L51) + 配置 `llm.*` |
 | 6. AI 视觉分析 | 截图发给多模态 LLM 视觉定位 | 高成本 | 最高 | 设置 `PH_STRATEGY=FULL` 或相应的环境变量 |
 
-AI 修复的统一配置入口详见 [config.yaml](../config/config.yaml#L61-L66)。
+AI 修复的统一配置入口详见 [config.yaml](../config/config.yaml#L56-L63)。
 
 ---
 

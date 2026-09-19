@@ -42,7 +42,7 @@ def _ensure_loaded():
 
     # 默认配置（优先级最低，仅当无文件配置时生效）
     cfg.load_defaults({
-        "app": {"name": "dis-appear", "version": "0.1.0"},
+        "app": {"name": "dis-appear", "version": "0.2.1"},
         "browser": {
             "headless": False,
             "channel": "msedge",

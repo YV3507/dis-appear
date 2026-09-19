@@ -14,7 +14,8 @@
   --debug     — 开启调试模式（预留）
 
 配置优先级:
-  CLI 参数 > 环境变量 DA_* > config/config.yaml > 代码默认值
+  环境变量 DA_* > config/config.yaml > 代码默认值
+  （CLI 参数仅用于选择脚本，不覆盖配置项）
 
 设计说明:
   - 使用 asyncio.run(main()) 作为统一的异步入口
@@ -92,7 +93,7 @@ async def main():
     logger = LogCenter().get_logger(__name__)
     cfg_center = ConfigCenter()
     logger.info("=" * 50)
-    logger.info(f"  {cfg_center.get('app.name', 'dis-appear')} v{cfg_center.get('app.version', '0.1.0')}")
+    logger.info(f"  {cfg_center.get('app.name', 'dis-appear')} v{cfg_center.get('app.version', '0.2.1')}")
     logger.info(f"  配置: {cfg_center.loaded_files or '默认'}")
     logger.info("=" * 50)
 
